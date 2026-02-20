@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Finder | Buscar Perfis</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+            min-height: 100vh;
+        }
+        .header {
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            padding: 1.5rem 2rem;
+            text-align: center;
+        }
+        .header h1 { color: #fff; font-size: 1.5rem; margin-bottom: 0.3rem; }
+        .header p { color: #8b949e; font-size: 0.9rem; }
+        .container { max-width: 800px; margin: 2rem auto; padding: 0 1.5rem; }
+        .search-box {
+            display: flex;
+            gap: 0.8rem;
+            margin-bottom: 2rem;
+        }
+        .search-box input {
+            flex: 1;
+            padding: 0.9rem 1.2rem;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            color: #c9d1d9;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .search-box input:focus { border-color: #58a6ff; }
+        .search-box button {
+            padding: 0.9rem 2rem;
+            background: #238636;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .search-box button:hover { background: #2ea043; }
+        /* PROFILE CARD */
+        .profile { display: none; }
+        .profile.show { display: block; }
+        .profile-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+        }
+        .profile-avatar {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: 3px solid #30363d;
+        }
+        .profile-info h2 { color: #fff; font-size: 1.5rem; margin-bottom: 0.2rem; }
+        .profile-info .username { color: #8b949e; font-size: 1rem; margin-bottom: 0.8rem; }
+        .profile-info .bio { color: #c9d1d9; margin-bottom: 1rem; line-height: 1.5; }
+        .profile-stats {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .stat-item {
+            background: #0d1117;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+            text-align: center;
+        }
+        .stat-item .number { color: #fff; font-weight: 700; font-size: 1.1rem; }
+        .stat-item .label { color: #8b949e; font-size: 0.75rem; text-transform: uppercase; }
+        .profile-link {
+            display: inline-block;
+            padding: 0.6rem 1.5rem;
+            background: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+        .profile-link:hover { background: #30363d; }
+        /* REPOS */
+        .repos-title { color: #fff; font-size: 1.2rem; margin-bottom: 1rem; }
+        .repo-list { display: flex; flex-direction: column; gap: 0.8rem; }
+        .repo-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 1.2rem;
+            transition: border-color 0.3s;
+        }
+        .repo-card:hover { border-color: #58a6ff; }
+        .repo-card h3 { color: #58a6ff; font-size: 1rem; margin-bottom: 0.4rem; }
+        .repo-card p { color: #8b949e; font-size: 0.85rem; margin-bottom: 0.6rem; }
+        .repo-meta { display: flex; gap: 1.2rem; font-size: 0.8rem; color: #8b949e; }
+        .loading { text-align: center; padding: 2rem; color: #8b949e; display: none; }
+        .error { text-align: center; padding: 2rem; color: #f85149; display: none; }
+        @media (max-width: 600px) {
+            .profile-card { grid-template-columns: 1fr; text-align: center; }
+            .profile-avatar { margin: 0 auto; width: 150px; height: 150px; }
+            .profile-stats { justify-content: center; flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>GitHub Finder</h1>
+        <p>Busque perfis de desenvolvedores no GitHub</p>
+    </div>
+    <div class="container">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Digite um nome de usuário do GitHub..." autofocus>
+            <button onclick="searchUser()">Buscar</button>
+        </div>
+        <div class="loading" id="loading">Buscando perfil...</div>
+        <div class="error" id="error"></div>
+        <div class="profile" id="profile">
+            <div class="profile-card">
+                <img class="profile-avatar" id="avatar" src="" alt="Avatar">
+                <div class="profile-info">
+                    <h2 id="name"></h2>
+                    <p class="username" id="username"></p>
+                    <p class="bio" id="bio"></p>
+                    <div class="profile-stats">
+                        <div class="stat-item">
+                            <div class="number" id="repos">0</div>
+                            <div class="label">Repos</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number" id="followers">0</div>
+                            <div class="label">Seguidores</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number" id="following">0</div>
+                            <div class="label">Seguindo</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number" id="gists">0</div>
+                            <div class="label">Gists</div>
+                        </div>
+                    </div>
+                    <a class="profile-link" id="profileLink" href="#" target="_blank">Ver no GitHub</a>
+                </div>
+            </div>
+            <h3 class="repos-title">Repositórios Recentes</h3>
+            <div class="repo-list" id="repoList"></div>
+        </div>
+    </div>
+
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchUser();
+        });
+
+        async function searchUser() {
+            const username = searchInput.value.trim();
+            if (!username) return;
+
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const profile = document.getElementById('profile');
+
+            loading.style.display = 'block';
+            error.style.display = 'none';
+            profile.classList.remove('show');
+
+            try {
+                // Buscar perfil
+                const userRes = await fetch(`https://api.github.com/users/${username}`);
+                if (!userRes.ok) throw new Error('Usuário não encontrado');
+                const user = await userRes.json();
+
+                // Buscar repos
+                const reposRes = await fetch(`https://api.github.com/users/${username}/repos?sort=updated&per_page=5`);
+                const repos = await reposRes.json();
+
+                // Preencher dados
+                document.getElementById('avatar').src = user.avatar_url;
+                document.getElementById('name').textContent = user.name || user.login;
+                document.getElementById('username').textContent = `@${user.login}`;
+                document.getElementById('bio').textContent = user.bio || 'Sem bio disponível';
+                document.getElementById('repos').textContent = user.public_repos;
+                document.getElementById('followers').textContent = user.followers;
+                document.getElementById('following').textContent = user.following;
+                document.getElementById('gists').textContent = user.public_gists;
+                document.getElementById('profileLink').href = user.html_url;
+
+                // Preencher repos
+                document.getElementById('repoList').innerHTML = repos.map(repo => `
+                    <a href="${repo.html_url}" target="_blank" class="repo-card">
+                        <h3>${repo.name}</h3>
+                        <p>${repo.description || 'Sem descrição'}</p>
+                        <div class="repo-meta">
+                            <span>${repo.language || 'N/A'}</span>
+                            <span>★ ${repo.stargazers_count}</span>
+                            <span>🍴 ${repo.forks_count}</span>
+                        </div>
+                    </a>
+                `).join('');
+
+                loading.style.display = 'none';
+                profile.classList.add('show');
+
+            } catch (err) {
+                loading.style.display = 'none';
+                error.style.display = 'block';
+                error.textContent = err.message;
+            }
+        }
+    </script>
+</body>
+</html>
